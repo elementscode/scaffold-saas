@@ -244,8 +244,8 @@ regenerate the migration after a change to either.
 ## Tests
 
 The build runs the tests on every save, and `elements test` prints the
-results. The test files are the `*.test.ts` files of `app/shared`,
-`app/demo` and `app/pages/home`. They cover the journal entry of each
+results. The test files are the `*.test.ts` files under `app`. They cover
+the route table, sign in and sign up, the journal entry of each
 payment, refund, payout, bank transaction and pay run, the test checkout and
 Stripe Checkout, plan delivery, the role tables, the investor report's
 statements, the cash metrics and the demo data. See `elements man tests`.
