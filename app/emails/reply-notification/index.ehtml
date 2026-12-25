@@ -1,0 +1,26 @@
+import "./style.css";
+import type { LayoutData } from "@elements/email/models";
+import { Layout } from "@elements/email/emails/layout/template";
+import type { ReplyNotificationData } from "@elements/community-discuss/models";
+import { ReplyNotificationBody } from "@elements/community-discuss/emails/reply-notification/template";
+
+/**
+ * The email a person who follows a thread gets when somebody replies to it. The words are the package's
+ * body template, and the frame around them is the layout every email of
+ * the app has.
+ *
+ * @email
+ */
+<html lang="en" (
+  layout: LayoutData,
+  data: ReplyNotificationData,
+)>
+  <head>
+    <title>{data.subject}</title>
+  </head>
+  <body class="email reply-notification">
+    <Layout data={layout}>
+      <ReplyNotificationBody {data} />
+    </Layout>
+  </body>
+</html>

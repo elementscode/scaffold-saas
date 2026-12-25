@@ -1,0 +1,29 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import { ButtonLink } from "@elements/ui/button";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+/* What a buyer sees when Stripe sent them back and no plan has started. */
+<html lang="en" class="page-checkout-thanks" (
+  viewer: Viewer = NOBODY,
+)>
+  <head>
+    <title>Checkout Not Confirmed | SaaS</title>
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout {viewer}>
+      <div class="page-shell">
+        <div class="notice">
+          <h1>Checkout Not Confirmed</h1>
+          <p>
+            Stripe has not confirmed this checkout, and no plan has started on this account. Choose a plan again
+            to go back to Stripe and finish.
+          </p>
+          <ButtonLink variant="primary" href="/pricing">Back to pricing</ButtonLink>
+        </div>
+      </div>
+    </PublicLayout>
+  </body>
+</html>

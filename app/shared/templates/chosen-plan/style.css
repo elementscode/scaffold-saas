@@ -1,0 +1,56 @@
+/* The plan a person chose, above the sign-up or sign-in form: its name and
+   a link to change it on one line, then its price and its trial. */
+@layer templates {
+  .chosen-plan {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    /* The same inset and corners as the form's panel under it. */
+    padding: var(--space-4) var(--space-6);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+  }
+
+  .chosen-plan-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  .chosen-plan-name {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+  }
+
+  .chosen-plan-change {
+    font-size: var(--text-sm);
+  }
+
+  .chosen-plan-price {
+    margin: 0;
+    font-weight: var(--weight-medium);
+  }
+
+  .chosen-plan-terms {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 30rem) {
+    .chosen-plan {
+      padding-inline: var(--space-4);
+    }
+  }
+
+  /* The line under the submit button about what the next page is. */
+  .chosen-plan-next {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+  }
+}

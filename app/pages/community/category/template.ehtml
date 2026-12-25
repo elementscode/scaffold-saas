@@ -1,0 +1,34 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { CategoryData } from "@elements/community-discuss/pages/category";
+import { Category } from "@elements/community-discuss/pages/category/template";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+<html lang="en" class="page-community-category" (
+  viewer: Viewer = NOBODY,
+  data: CategoryData,
+)>
+  <head>
+    <title>{`${data.title} | SaaS`}</title>
+    <meta name="description" content="The threads of one category of the discussions.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="community" {viewer}>
+      <div class="page-shell community-page">
+        <Category
+          {data}
+          links={{
+            discussions: "/community",
+            category: (slug: string) => `/community/c/${slug}`,
+            thread: (id: string) => `/community/threads/${id}`,
+            search: "/community/search",
+            newThread: `/community/new?category=${data.slug}`,
+            signIn: "/signin",
+          }}
+        />
+      </div>
+    </PublicLayout>
+  </body>
+</html>

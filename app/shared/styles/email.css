@@ -1,0 +1,14 @@
+@import "@elements/ui/email";
+
+/* A mail program resolves no CSS variable and no layer, so the rules below
+   are plain and their values are written out. A package's email body gives
+   its main link the class button, and the layout styles no link. */
+.email a.button {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 6px;
+  background: #096fa9;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}

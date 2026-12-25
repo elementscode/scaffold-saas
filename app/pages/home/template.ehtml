@@ -1,0 +1,41 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { ThreadSummary } from "@elements/community-discuss/models";
+import type { PlanChoice } from "@elements/billing/models";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+import { HomeCommunity } from "./community";
+import { HomeHero } from "./hero";
+import { HomeMethod } from "./method";
+import { HomePlans } from "./plans";
+import { HomeTrial } from "./trial";
+
+/*
+ * The home page of the customer site. Each block is a template in its own
+ * folder beside this file. To remove a block, delete its tag below, its
+ * import above and its folder. To reorder the blocks, reorder the tags.
+ */
+<html lang="en" class="page-home" (
+  viewer: Viewer = NOBODY,
+  choices: PlanChoice[] = [],
+  trialDays: number | null = null,
+  card: boolean = false,
+  threads: ThreadSummary[] = [],
+)>
+  <head>
+    <title>SaaS: quotes for machine shops, priced from your own rates</title>
+    <meta name="description" content="SaaS prices a machined part from your material costs, machine rates and setup times, and sends the quote as a link your customer can accept.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="home" {viewer}>
+      <div class="page-shell">
+        <HomeHero {trialDays} />
+        <HomeMethod />
+        <HomePlans {choices} {trialDays} />
+        <HomeCommunity {threads} />
+        <HomeTrial e:if={trialDays !== null} days={trialDays ?? 0} {card} />
+      </div>
+    </PublicLayout>
+  </body>
+</html>

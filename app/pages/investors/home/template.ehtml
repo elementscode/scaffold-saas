@@ -1,0 +1,23 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { InvestorHomeData } from "@elements/investor-reports/pages/investor-home";
+import { InvestorHome } from "@elements/investor-reports/pages/investor-home/template";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+<html lang="en" class="page-investors-home" (
+  viewer: Viewer = NOBODY,
+  data: InvestorHomeData,
+)>
+  <head>
+    <title>{`${data.title} | SaaS`}</title>
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="investors" {viewer}>
+      <div class="page-shell investors-page">
+        <InvestorHome {data} links={{ report: (id: string) => `/investors/reports/${id}` }} />
+      </div>
+    </PublicLayout>
+  </body>
+</html>

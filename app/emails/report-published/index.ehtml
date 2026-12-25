@@ -1,0 +1,29 @@
+import "./style.css";
+import type { LayoutData } from "@elements/email/models";
+import { Layout } from "@elements/email/emails/layout/template";
+import type { ReportPublishedData } from "@elements/investor-reports/models";
+import { ReportPublishedBody } from "@elements/investor-reports/emails/published/template";
+
+/**
+ * The email an investor gets when a quarterly report is published. The words are the package's
+ * body template, and the frame around them is the layout every email of
+ * the app has.
+ *
+ * @email
+ */
+<html lang="en" (
+  layout: LayoutData,
+  data: ReportPublishedData,
+
+  /** The full address of the report's page for an investor. */
+  url: string,
+)>
+  <head>
+    <title>{data.subject}</title>
+  </head>
+  <body class="email report-published">
+    <Layout data={layout}>
+      <ReportPublishedBody {data} {url} />
+    </Layout>
+  </body>
+</html>

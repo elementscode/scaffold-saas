@@ -1,0 +1,33 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { IssuesData } from "@elements/community-issues/pages/issues";
+import { Issues } from "@elements/community-issues/pages/issues/template";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+<html lang="en" class="page-support-issues" (
+  viewer: Viewer = NOBODY,
+  data: IssuesData,
+)>
+  <head>
+    <title>{`${data.title} | SaaS`}</title>
+    <meta name="description" content="Bug reports and requests, with where each one stands.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="support" {viewer}>
+      <div class="page-shell community-page">
+        <Issues
+          {data}
+          links={{
+            issue: (number: number) => `/support/${number}`,
+            newIssue: "/support/new",
+            myIssues: "/support/mine",
+            signIn: "/signin",
+            labels: "/b/support/labels",
+          }}
+        />
+      </div>
+    </PublicLayout>
+  </body>
+</html>

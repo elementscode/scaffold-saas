@@ -1,0 +1,12 @@
+@import "#app/shared/styles/page.css";
+
+@layer templates {
+  /* The discussions and the support tracker keep the business pages' type
+     sizes inside the customer site's frame, because their content is lists
+     and long text. */
+  .community-page {
+    --text-h1: 2rem;
+    --text-h2: 1.375rem;
+    padding-block: clamp(var(--space-8), 5vw, var(--space-12));
+  }
+}

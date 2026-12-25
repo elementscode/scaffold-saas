@@ -1,0 +1,37 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { MySubscriptionData } from "@elements/billing/pages/my-subscription";
+import { MySubscription } from "@elements/billing/pages/my-subscription/template";
+import { ButtonLink } from "@elements/ui/button";
+import { signOutFrom } from "#app/shared/sign-out";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+<html lang="en" class="page-account-home" (
+  viewer: Viewer = NOBODY,
+  email: string = "",
+  data: MySubscriptionData,
+)>
+  <head>
+    <title>Your Account | SaaS</title>
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="account" {viewer}>
+      <div class="page-shell">
+        <div class="pub-column account">
+          <MySubscription {data} links={{ plans: "/pricing" }} />
+
+          <section class="account-security" aria-labelledby="security-title">
+            <h2 id="security-title">Security</h2>
+            <p class="account-who">{email}</p>
+            <div class="account-actions">
+              <ButtonLink variant="outline" href="/account/twofactor">Set up two-factor</ButtonLink>
+              <ButtonLink variant="outline" href="/signin" onclick={(event) => signOutFrom(event)}>Sign out</ButtonLink>
+            </div>
+          </section>
+        </div>
+      </div>
+    </PublicLayout>
+  </body>
+</html>

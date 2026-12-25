@@ -1,0 +1,18 @@
+/* Loaded first, so the design system sets the order of its layers before a
+   package stylesheet names one. */
+@import "#app/shared/styles/page.css";
+
+/* On paper only the report is printed: the sidebar and the bar over the
+   page are left out, and the report takes the width of the sheet. */
+@media print {
+  .page-investor-report .sidebar,
+  .page-investor-report .sidebar-sheet,
+  .page-investor-report .app-shell-header {
+    display: none;
+  }
+
+  .page-investor-report .app-shell-page {
+    max-width: none;
+    padding: 0;
+  }
+}

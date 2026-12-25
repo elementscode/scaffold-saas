@@ -1,0 +1,34 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { LinkData } from "@elements/bank-feeds-plaid/pages/link";
+import { Link } from "@elements/bank-feeds-plaid/pages/link/template";
+import { Alert, AlertDescription, AlertTitle } from "@elements/ui/alert";
+import { Shell } from "#app/shared/site";
+import { SiteLayout } from "#app/shared/templates/site-layout";
+
+<html lang="en" class="page-bank-link" (
+  shell: Shell = { sidebarOpen: true, userName: "", roles: [] },
+  data: LinkData,
+  plaidConnected: boolean = true,
+)>
+  <head>
+    <title>{data.title}</title>
+    <meta name="description" content="Link a bank through Plaid.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <SiteLayout {shell} active="link">
+      <div class="stack is-lg">
+        <Alert e:if={!plaidConnected} variant="warning">
+          <AlertTitle>Plaid is not connected yet</AlertTitle>
+          <AlertDescription>
+            Add <code>PLAID_CLIENT_ID and PLAID_SECRET</code> to <code>config/env/development.env</code> and save the
+            file. Both are on the Keys page of the Plaid dashboard. Use the Sandbox secret with PLAID_ENV=sandbox.
+            A <a href="/b/bank">bank account's page</a> imports CSV files without them.
+          </AlertDescription>
+        </Alert>
+        <Link {data} />
+      </div>
+    </SiteLayout>
+  </body>
+</html>

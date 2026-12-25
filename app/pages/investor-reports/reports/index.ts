@@ -1,0 +1,13 @@
+import { Request, Response } from "@elements/app";
+import load from "@elements/investor-reports/pages/reports";
+import { shellFor } from "#app/shared/shell";
+import html from "./template";
+
+export default function route(req: Request, res: Response) {
+  return new html({
+    shell: shellFor(req),
+
+    // The page's title and heading are the name the sidebar gives the page.
+    data: { ...load(req, res), title: "Reports" },
+  });
+}

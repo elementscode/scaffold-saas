@@ -1,0 +1,171 @@
+// Config for the build and the app.
+//
+// Import it anywhere. Values are constant folded at build time, so changing
+// one rebuilds the files that read it.
+//
+//   import config from "#config";
+//   let name = config.database.name;
+//
+// env("NAME", fallback) reads a variable from the active environment's file:
+// config/env/development.env, config/env/production.env, and so on.
+//
+// Keys are server only. A /** @browser */ tag on a property puts that
+// property, and everything under it, in the browser bundle.
+//
+//   /** @browser */
+//   public: { appName: "Acme" },
+{
+  // What this scaffold is, in the words a person would search for. The
+  // scaffold list on the site and `elements scaffold` read these two.
+  description: "A software company that sells subscriptions: a customer site with pricing, sign up, Stripe checkout, a community forum and support, and a business side with billing, revenue metrics, the books, bank feeds, pay runs imported from ADP or Gusto, and investor reports.",
+  keywords: ["recurring revenue", "startup", "mrr", "plans", "accounting", "help desk", "cap table"],
+
+  package: {
+    dependencies: {
+      "@elements/accounting-ledger": "^0.1.0",
+      "@elements/app": "^0.35.0",
+      "@elements/auth": "^0.1.0",
+      "@elements/auth-password": "^0.1.0",
+      "@elements/auth-two-factor": "^0.1.0",
+      "@elements/bank-feeds": "^0.1.0",
+      "@elements/bank-feeds-plaid": "^0.1.0",
+      "@elements/billing": "^0.1.0",
+      "@elements/billing-stripe": "^0.1.0",
+      "@elements/community-discuss": "^0.1.0",
+      "@elements/community-issues": "^0.1.0",
+      "@elements/email": "^0.1.0",
+      "@elements/investor-reports": "^0.1.0",
+      "@elements/metrics-cash": "^0.1.0",
+      "@elements/metrics-saas": "^0.1.0",
+      "@elements/payroll": "^0.1.0",
+      "@elements/payroll-adp": "^0.1.0",
+      "@elements/payroll-gusto": "^0.1.0",
+      "@elements/ui": "^0.30.0",
+      "@types/node": "latest",
+    },
+  },
+  // The settings and the keys of each package. Where a package's pages are
+  // is not here: index.ts routes every page, and each page's template says
+  // where its links go. The keys are read from config/env/development.env.
+  // The app runs without them, and the setup page says which key each step
+  // needs.
+  authPassword: {
+    // Anyone can sign up, and a person who signs up is a customer with no
+    // role.
+    signUp: "open",
+    // The sign-up form asks for an email and a password. Stripe Checkout
+    // asks for the name on the card.
+    signUpName: false,
+    // The owner's account has every role of the business application. After
+    // a deploy, the owner opens /signup#setup=<the secret below> and creates
+    // it: only a sign up that sends the secret gets these roles. In
+    // development the demo migration adds the owner.
+    firstUserRoles: ["employee", "finance", "admin"],
+    // It has no default: config/env/development.env holds the development
+    // value, and a deploy sets OWNER_SETUP_SECRET to a long random value or
+    // the build stops and names the variable.
+    ownerSetupSecret: env!("OWNER_SETUP_SECRET"),
+  },
+  authTwoFactor: {
+    issuer: "SaaS Business",
+  },
+  billing: {
+    currency: "USD",
+  },
+  billingStripe: {
+    secretKey: env("STRIPE_SECRET_KEY", ""),
+    webhookSecret: env("STRIPE_WEBHOOK_SECRET", ""),
+  },
+  bankFeedsPlaid: {
+    clientId: env("PLAID_CLIENT_ID", ""),
+    secret: env("PLAID_SECRET", ""),
+    environment: env("PLAID_ENV", "sandbox"),
+    daysRequested: 730,
+    clientName: "SaaS Business",
+  },
+  metricsCash: {
+    currency: "USD",
+  },
+  // A report shows an investor their own holding of the cap table. Finance
+  // sees every holder.
+  investorReports: {
+    company: "SaaS",
+  },
+
+  payroll: {
+    matchWindowDays: 5,
+  },
+  // The support tracker is a part of the customer site. Anyone reads the
+  // public issues, and a person signs in to post. The tracking secret signs
+  // the key of an issue the JSON API submitted for a person with no
+  // account: the link in that person's email carries the key, and it opens
+  // their issue. It has no default: config/env/development.env holds the
+  // development value, and a deploy sets ISSUES_SECRET to a long random
+  // value or the build stops and names the variable.
+  communityIssues: {
+    defaultVisibility: "public",
+    trackingSecret: env!("ISSUES_SECRET"),
+  },
+  // Another system or an agent submits an issue to the support tracker's
+  // JSON API with this token, as "Authorization: Bearer <token>". With no
+  // token the API refuses every request. The API answers a new issue with
+  // its tracking key, and reads or comments on a private issue with it.
+  supportApiToken: env("SUPPORT_API_TOKEN", ""),
+  // Every email the app sends is recorded and laid out by @elements/email.
+  // The section is not named email, because Elements reads its SMTP
+  // settings from the email block below. The signing secret signs
+  // unsubscribe links. It has no default: config/env/development.env holds
+  // the development value, and a deploy sets EMAIL_SIGNING_SECRET to a long
+  // random value or the build stops and names the variable.
+  mail: {
+    signingSecret: env!("EMAIL_SIGNING_SECRET"),
+    configurationSet: env("SES_CONFIGURATION_SET", ""),
+    snsTopicArn: env("SES_SNS_TOPIC_ARN", ""),
+    brandName: "SaaS",
+    accentColor: "#096fa9",
+  },
+  // The app runs as a demo: on a local machine the sign-in page lists the
+  // demo users of app/demo/users.ts on a card. A deploy machine never draws
+  // the card. Set DEMO=false where real people sign in.
+  demo: {
+    enabled: env<boolean>("DEMO", true),
+  },
+
+  // The classify function calls the Claude Messages API with fetch.
+  anthropic: {
+    apiKey: env("ANTHROPIC_API_KEY", ""),
+    model: "claude-opus-5-6",
+  },
+  resolve: {
+    imports: {
+      "#config": "./config.jsoc",
+      "#app/*": "./app/*",
+    },
+  },
+  server: {
+    port: env<number>("PORT", 4000),
+    address: env("ADDRESS", "127.0.0.1"),
+  },
+  database: {
+    name: "saas",
+    host: env("DB_HOST", "127.0.0.1"),
+    port: env("DB_PORT", 5433),
+    user: env("DB_USER", "postgres"),
+    password: env("DB_PASSWORD", ""),
+    default: env("DB_DEFAULT", ""),
+    ssl: env("DB_SSL", ""),
+    sslRootCert: env("DB_SSL_ROOT_CERT", ""),
+  },
+  email: {
+    live: env<boolean>("EMAIL_LIVE", false),
+    from: "dev@example.com",
+    host: env("SMTP_HOST"),
+    port: env<number>("SMTP_PORT", 587),
+    user: env("SMTP_USER"),
+    password: env("SMTP_PASSWORD"),
+    startTls: true,
+  },
+  session: {
+    expires: "30d",
+  },
+}

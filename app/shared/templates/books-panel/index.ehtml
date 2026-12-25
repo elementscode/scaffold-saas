@@ -1,0 +1,36 @@
+import type { TransactionEffect } from "@elements/accounting-ledger";
+import type { Back } from "@elements/accounting-ledger/models";
+import { EquationEffect } from "@elements/accounting-ledger/templates/equation-effect";
+import { Card, CardContent } from "@elements/ui/card";
+
+/**
+ * What a record did to the books: each journal entry posted for it as a
+ * change to assets, liabilities and equity, with a link to its row of the
+ * equation page. effects is what booksOf returns: null for a person who may
+ * not read the ledger, and the panel is then not drawn. back is the page
+ * that draws the panel and the words of the link back to it, which a
+ * transaction opened from the panel shows. id names the panel, for a link
+ * that opens the page at it.
+ *
+ * The panel's two links lead to the ledger's pages as index.ts routes them.
+ */
+<BooksPanel (
+  effects: TransactionEffect[] | null,
+  back: Back | undefined = undefined,
+  id: string = "books",
+)>
+  <section e:if={effects !== null} id={id} class="books-panel" aria-label="Books">
+    <Card title="Books">
+      <CardContent>
+        <EquationEffect
+          effects={effects ?? []}
+          links={{
+            transaction: (reference: string) => `/b/books/transactions/${reference}`,
+            equation: "/b/books/equation",
+          }}
+          {back}
+        />
+      </CardContent>
+    </Card>
+  </section>
+</BooksPanel>

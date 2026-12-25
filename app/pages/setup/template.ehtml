@@ -1,0 +1,441 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import { Alert, AlertDescription, AlertTitle } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Button, ButtonLink } from "@elements/ui/button";
+import { Card, CardContent, CardFooter } from "@elements/ui/card";
+import { Icon } from "@elements/ui/icon";
+import { Input } from "@elements/ui/input";
+import { NativeSelect } from "@elements/ui/native-select";
+import { AccountKind } from "@elements/accounting-ledger/models";
+import type { NewAccount } from "@elements/accounting-ledger/models";
+import { Shell } from "#app/shared/site";
+import { SiteLayout } from "#app/shared/templates/site-layout";
+import { StripeImport } from "@elements/billing-stripe/templates/stripe-import";
+import { saveChart, saveRule } from "@elements/accounting-ledger";
+import { NumberInput } from "@elements/ui/number-input";
+import { Table, TableCell, TableHead } from "@elements/ui/table";
+import { BalanceRow, setBalanceToday } from "./balances";
+import { STARTER_RULES } from "#app/shared/books/chart";
+
+const KINDS = [
+  { value: AccountKind.Asset, label: "Asset" },
+  { value: AccountKind.Liability, label: "Liability" },
+  { value: AccountKind.Equity, label: "Equity" },
+  { value: AccountKind.Income, label: "Income" },
+  { value: AccountKind.Cogs, label: "Cost of sales" },
+  { value: AccountKind.Expense, label: "Operating cost" },
+];
+
+/** What is already set up, so each step says whether it is done. */
+export interface SetupProgress {
+  bankAccounts: number;
+  payments: number;
+  payRuns: number;
+  hasStripeKey: boolean;
+  hasPlaidKeys: boolean;
+  hasClaudeKey: boolean;
+  claudeModel: string;
+}
+
+const ENV_FILE = "config/env/development.env";
+
+function count(n: number, one: string, many: string): string {
+  return n === 1 ? `1 ${one}` : `${n.toLocaleString("en-US")} ${many}`;
+}
+
+/* Whether a step is done, as the badge at the top of its card. */
+<StepState (done: boolean = false, label: string = "")>
+  <Badge e:if={done} variant="success">{label || "Done"}</Badge>
+  <Badge e:else variant="neutral">To do</Badge>
+</StepState>
+
+/* What to add to the env file for a step that needs a key. */
+<KeyNeeded (names: string = "", where: string = "")>
+  <Alert variant="warning">
+    <AlertTitle>This step needs a key</AlertTitle>
+    <AlertDescription>
+      Add <code>{names}</code> to <code>{ENV_FILE}</code> and save the file. {where}
+    </AlertDescription>
+  </Alert>
+</KeyNeeded>
+
+/* The steps of setup, in order. */
+const STEPS = ["Chart of accounts", "Bank accounts", "Bank balances", "Stripe", "Payroll", "Claude"];
+
+interface WizardState {
+  step: number;
+}
+
+interface BalanceState {
+  rows: BalanceRow[];
+  typed: Record<string, number | null>;
+  busy: string;
+  error: string;
+}
+
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", currencySign: "accounting" });
+
+function saveBalance(state: BalanceState, row: BalanceRow): void {
+  const typed = state.typed[row.accountId];
+
+  if (typed === null || typed === undefined) {
+    state.error = "Enter the balance the bank shows today.";
+
+    return;
+  }
+
+  state.busy = row.accountId;
+  state.error = "";
+
+  try {
+    state.rows = setBalanceToday(row.accountId, typed);
+  } catch (error) {
+    state.error = (error as Error).message;
+  }
+
+  state.busy = "";
+}
+
+interface SaveState {
+  saving: boolean;
+  saved: number;
+  error: string;
+}
+
+function addRow(accounts: NewAccount[]): void {
+  accounts.push({ code: "", name: "", kind: AccountKind.Expense });
+}
+
+function removeRow(accounts: NewAccount[], index: number): void {
+  accounts.splice(index, 1);
+}
+
+/* Saves the chart through the ledger's own rpc, then each starter rule
+   whose account is in the chart and whose pattern has no rule yet. Both rpc
+   functions are the ledger's, behind the access rule the app gave it. */
+function save(accounts: NewAccount[], rulePatterns: string[], state: SaveState): void {
+  state.saving = true;
+  state.error = "";
+
+  try {
+    const kept = accounts.filter((account) => account.code.trim() !== "" || account.name.trim() !== "");
+    const chart = saveChart(kept);
+
+    for (const starter of STARTER_RULES) {
+      const account = chart.find((each) => each.code === starter.code);
+
+      if (account && !rulePatterns.includes(starter.pattern.toLowerCase())) {
+        saveRule({ pattern: starter.pattern, accountId: account.id });
+        rulePatterns.push(starter.pattern.toLowerCase());
+      }
+    }
+
+    state.saved = chart.length;
+  } catch (error) {
+    state.error = (error as Error).message;
+  }
+
+  state.saving = false;
+}
+
+/* Whether a step is done, for the check beside it in the list of steps. */
+function stepDone(
+  index: number,
+  hasChart: boolean,
+  state: SaveState,
+  opening: BalanceState,
+  progress: SetupProgress,
+): boolean {
+  switch (index) {
+    case 0:
+      return hasChart || state.saved > 0;
+
+    case 1:
+      return progress.bankAccounts > 0;
+
+    case 2:
+      return opening.rows.length > 0 && opening.rows.every((row) => row.opened);
+
+    case 3:
+      return progress.payments > 0;
+
+    case 4:
+      return progress.payRuns > 0;
+
+    default:
+      return progress.hasClaudeKey;
+  }
+}
+
+/* The first step that is not done, where the wizard opens. */
+function firstOpenStep(hasChart: boolean, balances: BalanceRow[], progress: SetupProgress): number {
+  const done = [
+    hasChart,
+    progress.bankAccounts > 0,
+    balances.length > 0 && balances.every((row) => row.opened),
+    progress.payments > 0,
+    progress.payRuns > 0,
+    progress.hasClaudeKey,
+  ];
+  const open = done.indexOf(false);
+
+  return open === -1 ? 0 : open;
+}
+
+/* Shows a step and writes it in the address as ?step=3, so a reload opens
+   the same step. The address is replaced, not added to the history: the
+   steps are one page, and Back leaves Setup. */
+function goTo(wizard: WizardState, step: number): void {
+  wizard.step = step;
+  history.replaceState(null, "", `?step=${step + 1}`);
+}
+
+<html lang="en" class="page-setup" (
+  shell: Shell = { sidebarOpen: true, userName: "", roles: [] },
+  hasChart: boolean = false,
+  accounts: NewAccount[] = [],
+  rulePatterns: string[] = [],
+  balances: BalanceRow[] = [],
+  private opening: BalanceState = { rows: balances, typed: {}, busy: "", error: "" },
+  progress: SetupProgress = {
+    bankAccounts: 0,
+    payments: 0,
+    payRuns: 0,
+    hasStripeKey: false,
+    hasPlaidKeys: false,
+    hasClaudeKey: false,
+    claudeModel: "",
+  },
+  private state: SaveState = { saving: false, saved: 0, error: "" },
+  startStep: number = -1,
+  private wizard: WizardState = {
+    step: startStep >= 0 ? startStep : firstOpenStep(hasChart, balances, progress),
+  },
+)>
+  <head>
+    <title>Setup</title>
+    <meta name="description" content="Create the chart of accounts, link the bank, connect Stripe and import pay runs.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <SiteLayout {shell} active="setup">
+      <div class="stack is-xl">
+        <header class="stack is-xs">
+          <h1>Setup</h1>
+          <p class="lede">Six steps, one at a time. Each says whether it is done and what it needs. You can come back to any step.</p>
+        </header>
+
+        <ol class="setup-steps">
+          <li e:for={[index, title] of STEPS.entries()}>
+            <button
+              type="button"
+              class={["setup-step", wizard.step === index && "is-current"]}
+              aria-current={wizard.step === index ? "step" : undefined}
+              onclick={() => goTo(wizard, index)}
+            >
+              <span class="setup-step-number">{index + 1}</span>
+              <span>{title}</span>
+              <Icon e:if={stepDone(index, hasChart, state, opening, progress)} name="check" />
+            </button>
+          </li>
+        </ol>
+
+
+        <div e:if={wizard.step === 0}>
+        <Card
+          title="Chart of accounts"
+          description={hasChart
+            ? "The books start with this chart of accounts and its rules. Change a name or add an account, then save."
+            : "A chart for a software company. Change a name, remove a row or add an account, then create it."}
+        >
+          <StepState slot="action" done={hasChart || state.saved > 0} />
+          <CardContent>
+            <div class="stack is-sm">
+              <div class="setup-chart setup-chart-head">
+                <span>Code</span>
+                <span>Name</span>
+                <span>Kind</span>
+                <span></span>
+              </div>
+
+              <div class="setup-chart" e:for={[index, account] of accounts.entries()}>
+                <Input value={account.code} size="sm" aria-label="Account code" />
+                <Input value={account.name} size="sm" aria-label="Account name" />
+                <NativeSelect value={account.kind} size="sm" options={KINDS} aria-label="Account kind" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove ${account.name}`}
+                  disabled={hasChart}
+                  onclick={() => removeRow(accounts, index)}
+                >
+                  <Icon name="trash" />
+                </Button>
+              </div>
+
+              <div>
+                <Button variant="outline" size="sm" onclick={() => addRow(accounts)}>
+                  <Icon name="plus" />
+                  Add an account
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+          <CardFooter>
+            <div class="stack is-sm">
+              <Alert e:if={state.error !== ""} variant="danger">
+                <AlertTitle>The chart was not saved</AlertTitle>
+                <AlertDescription>{state.error}</AlertDescription>
+              </Alert>
+              <Alert e:if={state.saved > 0} variant="success">
+                <AlertTitle>Saved {state.saved} accounts</AlertTitle>
+              </Alert>
+              <div class="cluster">
+                <Button variant="primary" loading={state.saving} onclick={() => save(accounts, rulePatterns, state)}>
+                  {hasChart ? "Save the chart of accounts" : "Create the chart of accounts"}
+                </Button>
+                <ButtonLink variant="outline" href="/b/books/accounts">View accounts</ButtonLink>
+              </div>
+            </div>
+          </CardFooter>
+        </Card>
+        </div>
+
+        <div e:if={wizard.step === 1}>
+        <Card
+          title="Bank accounts"
+          description="Link a bank through Plaid, or add an account and drop its CSV download on its page. A bank account posts to the ledger account whose name has its last four digits."
+        >
+          <StepState slot="action" done={progress.bankAccounts > 0} label={count(progress.bankAccounts, "account", "accounts")} />
+          <CardContent e:if={!progress.hasPlaidKeys}>
+            <KeyNeeded
+              names="PLAID_CLIENT_ID and PLAID_SECRET"
+              where="Both are on the Keys page of the Plaid dashboard. Use the Sandbox secret with PLAID_ENV=sandbox. CSV files work without them."
+            />
+          </CardContent>
+          <CardFooter>
+            <div class="cluster">
+              <ButtonLink variant="primary" href="/b/bank/plaid">Link a bank</ButtonLink>
+              <ButtonLink variant="outline" href="/b/bank">Add an account for CSV files</ButtonLink>
+            </div>
+          </CardFooter>
+        </Card>
+        </div>
+
+        <div e:if={wizard.step === 2}>
+        <Card
+          title="Bank balances"
+          description="A CSV file has transactions and no balances, so an account starts at zero until you enter the balance the bank shows today. The opening balance is worked out from it and posted to the ledger. For a card, enter the amount owed."
+        >
+          <StepState slot="action" done={opening.rows.length > 0 && opening.rows.every((row) => row.opened)} />
+          <CardContent>
+            <div class="stack is-sm">
+              <Alert e:if={opening.error !== ""} variant="danger">
+                <AlertTitle>The balance was not saved</AlertTitle>
+                <AlertDescription>{opening.error}</AlertDescription>
+              </Alert>
+
+          <Table label="Bank balances">
+            <table>
+              <thead>
+                <tr>
+                  <TableHead>Account</TableHead>
+                  <TableHead align="end">Transactions</TableHead>
+                  <TableHead align="end">Balance in the books</TableHead>
+                  <TableHead>Balance at the bank today</TableHead>
+                </tr>
+              </thead>
+              <tbody>
+                <tr e:for={row of opening.rows}>
+                  <TableHead scope="row" wrap>{row.label}</TableHead>
+                  <TableCell align="end">{row.transactions}</TableCell>
+                  <TableCell align="end">{dollars.format(row.balanceCents / 100)}</TableCell>
+                  <TableCell>
+                    <Badge e:if={row.opened} variant="success">Set</Badge>
+                    <div e:else class="setup-balance-entry">
+                      <NumberInput value={opening.typed[row.accountId]} step="any" size="sm" aria-label={`Balance of ${row.label} today`} />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        loading={opening.busy === row.accountId}
+                        onclick={() => saveBalance(opening, row)}
+                      >
+                        Set
+                      </Button>
+                    </div>
+                  </TableCell>
+                </tr>
+              </tbody>
+            </table>
+          </Table>
+            </div>
+          </CardContent>
+        </Card>
+        </div>
+
+        <div e:if={wizard.step === 3}>
+        <Card
+          title="Stripe"
+          description="Import every payment, refund and payout from Stripe. Each one becomes a journal entry."
+        >
+          <StepState slot="action" done={progress.payments > 0} label={count(progress.payments, "payment", "payments")} />
+          <CardContent e:if={!progress.hasStripeKey}>
+            <KeyNeeded
+              names="STRIPE_SECRET_KEY"
+              where="It is on the API keys page of the Stripe dashboard. A standard secret key works. A restricted key needs read and write access to products, prices, checkout sessions, customers and billing portal sessions, because checkout, the products page and the billing portal write to Stripe."
+            />
+          </CardContent>
+          <CardFooter>
+            <div class="cluster">
+              <StripeImport disabled={!progress.hasStripeKey || (!hasChart && state.saved === 0)} />
+              <ButtonLink variant="outline" href="/b/billing">Open billing</ButtonLink>
+            </div>
+          </CardFooter>
+        </Card>
+        </div>
+
+        <div e:if={wizard.step === 4}>
+        <Card
+          title="Payroll"
+          description="Drop the files downloaded from ADP or Gusto. Each pay run becomes a journal entry and is matched to its bank debit."
+        >
+          <StepState slot="action" done={progress.payRuns > 0} label={count(progress.payRuns, "pay run", "pay runs")} />
+          <CardFooter>
+            <ButtonLink variant="outline" href="/b/payroll">Open pay runs</ButtonLink>
+          </CardFooter>
+        </Card>
+        </div>
+
+        <div e:if={wizard.step === 5}>
+        <Card
+          title="Account suggestions from Claude"
+          description="A bank transaction that no rule matches waits on the Pending Transactions page. Claude suggests its account, and approving a different account saves a rule."
+        >
+          <StepState slot="action" done={progress.hasClaudeKey} label={progress.claudeModel} />
+          <CardContent e:if={!progress.hasClaudeKey}>
+            <KeyNeeded
+              names="ANTHROPIC_API_KEY"
+              where="Create one in the Claude Console. Without it, transactions still import and wait on the Pending Transactions page with no suggestion."
+            />
+          </CardContent>
+          <CardFooter>
+            <ButtonLink variant="outline" href="/b/books/review">Open pending transactions</ButtonLink>
+          </CardFooter>
+        </Card>
+        </div>
+        <div class="cluster setup-nav">
+          <Button variant="outline" disabled={wizard.step === 0} onclick={() => goTo(wizard, wizard.step - 1)}>
+            <Icon name="arrow-left" />
+            Back
+          </Button>
+          <Button e:if={wizard.step < STEPS.length - 1} variant="outline" onclick={() => goTo(wizard, wizard.step + 1)}>
+            Next: {STEPS[wizard.step + 1]}
+            <Icon name="arrow-right" />
+          </Button>
+          <ButtonLink e:else variant="outline" href="/b">Open the books</ButtonLink>
+        </div>
+      </div>
+    </SiteLayout>
+  </body>
+</html>

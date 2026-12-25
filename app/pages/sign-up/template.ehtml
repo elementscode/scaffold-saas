@@ -1,0 +1,37 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { SignUpData } from "@elements/auth-password/pages/sign-up";
+import { SignUp } from "@elements/auth-password/pages/sign-up/template";
+import { ChosenPlanData, nextIsStripe } from "#app/shared/plans";
+import { Shell } from "#app/shared/site";
+import { AuthLayout } from "#app/shared/templates/auth-layout";
+import { ChosenPlan } from "#app/shared/templates/chosen-plan";
+
+<html lang="en" class="page-sign-up" (
+  shell: Shell = { sidebarOpen: true, userName: "", roles: [] },
+  data: SignUpData,
+  plan: ChosenPlanData | null = null,
+  after: string = "/signin/continue",
+)>
+  <head>
+    <title>{data.title}</title>
+    <meta name="description" content="Create an account.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <AuthLayout>
+      <ChosenPlan e:if={plan} slot="above" {plan} />
+
+      <SignUp
+        {data}
+        links={{
+          signIn: `/signin${data.query}`,
+          afterSignIn: after,
+          nextStep: (challenge: string) => `/signin/verify?challenge=${challenge}${data.query.replace("?", "&")}`,
+        }}
+      >
+        <p e:if={plan && nextIsStripe(plan) !== ""} slot="note" class="chosen-plan-next">{plan ? nextIsStripe(plan) : ""}</p>
+      </SignUp>
+    </AuthLayout>
+  </body>
+</html>

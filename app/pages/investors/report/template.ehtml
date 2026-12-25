@@ -1,0 +1,23 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { ReportData } from "@elements/investor-reports/pages/report";
+import { Report } from "@elements/investor-reports/pages/report/template";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+<html lang="en" class="page-investors-report" (
+  viewer: Viewer = NOBODY,
+  data: ReportData,
+)>
+  <head>
+    <title>{`${data.title} | SaaS`}</title>
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="investors" {viewer}>
+      <div class="page-shell investors-page">
+        <Report {data} links={{ back: "/investors" }} />
+      </div>
+    </PublicLayout>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+@layer templates {
+  .home-trial {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-6);
+  }
+
+  .home-trial p {
+    max-width: 34em;
+    font-size: var(--text-lg);
+  }
+}

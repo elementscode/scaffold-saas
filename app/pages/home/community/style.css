@@ -1,0 +1,37 @@
+@layer templates {
+  /* Each row: the thread's title, with its category and replies at the end of the row. */
+  .home-threads > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-8);
+    padding-block: var(--space-4);
+  }
+
+  .home-threads a {
+    color: var(--ink);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+  }
+
+  .home-threads a:hover {
+    text-decoration: underline;
+  }
+
+  .home-thread-about {
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .home-community-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--rule);
+    font-weight: var(--weight-medium);
+  }
+}

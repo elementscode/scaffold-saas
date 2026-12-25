@@ -1,0 +1,24 @@
+@layer templates {
+  /* Each row: the term on the left, its explanation beside it. */
+  .home-method > div {
+    display: grid;
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-8);
+  }
+
+  .home-method dt {
+    font-weight: var(--weight-semibold);
+  }
+
+  .home-method dd {
+    max-width: 34em;
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 40rem) {
+    .home-method > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

@@ -1,0 +1,31 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { SearchData } from "@elements/community-discuss/pages/search";
+import { Search } from "@elements/community-discuss/pages/search/template";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+<html lang="en" class="page-community-search" (
+  viewer: Viewer = NOBODY,
+  data: SearchData,
+)>
+  <head>
+    <title>{`${data.title} | SaaS`}</title>
+    <meta name="description" content="Search the discussions.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="community" {viewer}>
+      <div class="page-shell community-page">
+        <Search
+          {data}
+          links={{
+            discussions: "/community",
+            thread: (id: string) => `/community/threads/${id}`,
+            category: (slug: string) => `/community/c/${slug}`,
+          }}
+        />
+      </div>
+    </PublicLayout>
+  </body>
+</html>

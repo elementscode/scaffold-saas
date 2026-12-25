@@ -1,0 +1,28 @@
+import "./style.css";
+import { ButtonLink } from "@elements/ui/button";
+import { trialTerms } from "#app/shared/plans";
+
+/**
+ * The last block of the home page: what the trial is and the button to
+ * choose a plan. days is the trial every plan starts with, which the home
+ * route reads from billing's products, and card is true when Stripe takes
+ * a card to start it. The home page leaves the block out when the plans
+ * have no trial in common.
+ */
+<HomeTrial (
+  days: number = 0,
+  card: boolean = false,
+)>
+  <section class="home-block" aria-labelledby="home-trial-title">
+    <div class="home-block-head">
+      <h2 id="home-trial-title">{days} Day Trial</h2>
+    </div>
+
+    <div class="home-trial">
+      <p>
+        Price your next request for quote in SaaS, with your own parts and rates. {trialTerms(card)}
+      </p>
+      <ButtonLink variant="primary" size="lg" href="/pricing">Choose a plan</ButtonLink>
+    </div>
+  </section>
+</HomeTrial>

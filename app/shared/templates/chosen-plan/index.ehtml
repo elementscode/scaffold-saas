@@ -1,0 +1,21 @@
+import "./style.css";
+import { ChosenPlanData, pricingPath } from "#app/shared/plans";
+
+/**
+ * The plan a person chose on the pricing page, shown above the sign-up form
+ * and the sign-in form while they make or open an account: the plan's name,
+ * its price, its trial and, with a Stripe key, when the card is first charged, with a link back
+ * to the pricing page, which shows the prices of the plan's interval.
+ */
+<ChosenPlan (plan: ChosenPlanData)>
+  <section class="chosen-plan" aria-label="Your plan">
+    <div class="chosen-plan-head">
+      <h2 class="chosen-plan-name">{plan.name} plan</h2>
+      <a class="chosen-plan-change" href={pricingPath(plan.interval)}>Change plan</a>
+    </div>
+    <p class="chosen-plan-price">{plan.price}</p>
+    <p e:if={plan.trialDays !== null} class="chosen-plan-terms">
+      {plan.trialDays} day trial.{plan.card ? " Stripe first charges your card when the trial ends." : ""}
+    </p>
+  </section>
+</ChosenPlan>

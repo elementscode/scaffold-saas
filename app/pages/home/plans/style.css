@@ -1,0 +1,42 @@
+@layer templates {
+  /* Each row: the plan and who it is for, with its price at the end of the row. */
+  .home-plans > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-8);
+  }
+
+  .home-plans p {
+    margin: 0;
+  }
+
+  .home-plan-name {
+    font-weight: var(--weight-semibold);
+  }
+
+  .home-plan-about {
+    max-width: 30em;
+    color: var(--ink-soft);
+  }
+
+  .home-plan-price {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    white-space: nowrap;
+  }
+
+  .home-plan-amount {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .home-plan-unit {
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+  }
+}

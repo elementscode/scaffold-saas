@@ -1,0 +1,29 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import { ButtonLink } from "@elements/ui/button";
+import { signOutFrom } from "#app/shared/sign-out";
+import { AuthLayout } from "#app/shared/templates/auth-layout";
+
+/* The page a signed-in person gets for an address their roles do not open. */
+<html lang="en" class="page-errors-forbidden">
+  <head>
+    <title>No Access | SaaS</title>
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <AuthLayout>
+      <div class="error-panel">
+        <h1>No Access</h1>
+        <p>
+          Your account does not have the role this page needs. The owner of the business gives each person
+          their roles.
+        </p>
+        <nav class="error-actions" aria-label="Where to go">
+          <ButtonLink variant="primary" block href="/signin" onclick={(event) => signOutFrom(event)}>Sign in as someone else</ButtonLink>
+          <ButtonLink variant="outline" block href="/account">Open your account</ButtonLink>
+        </nav>
+        <p class="error-code">Error 403</p>
+      </div>
+    </AuthLayout>
+  </body>
+</html>

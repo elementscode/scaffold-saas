@@ -1,0 +1,8 @@
+@import "#app/shared/styles/page.css";
+
+@layer templates {
+  /* The space over the heading that every page of the customer site has. */
+  .pricing {
+    padding-block: clamp(var(--space-8), 6vw, var(--space-16)) var(--space-10);
+  }
+}

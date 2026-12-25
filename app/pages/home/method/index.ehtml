@@ -1,0 +1,45 @@
+import "./style.css";
+
+/**
+ * The block of the home page that says how the product prices a quote: four
+ * facts, each a term and its explanation, in one ruled list.
+ */
+<HomeMethod>
+  <section class="home-block" aria-labelledby="home-method-title">
+    <div class="home-block-head">
+      <h2 id="home-method-title">How a Quote Is Priced</h2>
+      <p>A quote is arithmetic your shop already knows. SaaS keeps your rates and does that arithmetic the same way on every quote.</p>
+    </div>
+
+    <dl class="home-rows home-method">
+      <div>
+        <dt>Your shop rates</dt>
+        <dd>
+          Enter material costs, an hourly rate for each machine and your setup times once. Every quote is
+          computed from those rates, so two estimators give the same price for the same part.
+        </dd>
+      </div>
+      <div>
+        <dt>Quantity breaks</dt>
+        <dd>
+          Setup and lot charges are divided over the run. Put 25, 100 and 500 on one quote and the customer
+          reads the unit price at each quantity.
+        </dd>
+      </div>
+      <div>
+        <dt>Acceptance by link</dt>
+        <dd>
+          A quote goes out as a web page with the drawing revision, the lead time and your terms. The customer
+          accepts it on that page, and you get their name, the time and the quantity they chose.
+        </dd>
+      </div>
+      <div>
+        <dt>Revisions</dt>
+        <dd>
+          When a drawing moves from Rev B to Rev C, the quote gets a new revision and keeps the old one. You
+          can see which cost changed and by how much.
+        </dd>
+      </div>
+    </dl>
+  </section>
+</HomeMethod>

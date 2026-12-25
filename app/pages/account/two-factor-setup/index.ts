@@ -1,0 +1,19 @@
+import { Request, Response } from "@elements/app";
+import load from "@elements/auth-two-factor/pages/two-factor-setup";
+import { requireSignedIn } from "#app/shared/guard";
+import { shellFor } from "#app/shared/shell";
+import { currentViewer } from "#app/shared/viewer";
+import html from "./template";
+
+/* Two-factor is for every signed-in person. Staff see the page inside the
+   business application, and a customer sees it on the customer site. */
+export default function route(req: Request, res: Response) {
+  requireSignedIn();
+
+  return new html({
+    shell: shellFor(req),
+    viewer: currentViewer(),
+    // The page's title and heading are the name the sidebar gives the page.
+    data: { ...load(req, res), title: "Two-Factor" },
+  });
+}

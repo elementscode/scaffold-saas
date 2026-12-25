@@ -1,0 +1,120 @@
+import "./style.css";
+import { ButtonLink } from "@elements/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@elements/ui/toggle-group";
+import { BRACKET, QUANTITIES, QuotePrice, priceQuote } from "#app/pages/home/quote";
+
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+function money(cents: number): string {
+  return dollars.format(cents / 100);
+}
+
+interface QuoteState {
+  /** The chosen quantity, as the toggle group holds it. */
+  quantity: string;
+}
+
+/* The price at the chosen quantity. */
+function priced(state: QuoteState): QuotePrice {
+  return priceQuote(BRACKET, Number(state.quantity) || QUANTITIES[1]);
+}
+
+/* A second press on the chosen quantity keeps it, so one is always chosen. */
+function keepOne(value: string, details: { cancel(): void }): void {
+  if (value === "") {
+    details.cancel();
+  }
+}
+
+/**
+ * The first block of the home page: what the product does in one sentence,
+ * the way to a trial, and an example quote that is priced again when the
+ * reader changes its quantity. The example's rates are in quote.ts.
+ * trialDays is the trial every plan starts with, or null when the plans
+ * have none in common: the button then reads "Choose a plan".
+ */
+<HomeHero (
+  trialDays: number | null = null,
+  private state: QuoteState = { quantity: String(QUANTITIES[1]) },
+)>
+  <section class="home-hero">
+    <div class="home-hero-words">
+      <h1>Send the quote while the customer is still on the phone.</h1>
+      <p class="lede">
+        SaaS prices a machined part from your own material costs, machine rates and setup times.
+        The quote goes out as a link, and your customer accepts it on that page.
+      </p>
+      <div class="home-hero-actions">
+        <ButtonLink variant="primary" size="lg" href="/pricing">
+          {trialDays === null ? "Choose a plan" : `Start a ${trialDays} day trial`}
+        </ButtonLink>
+        <a class="home-hero-link" href="/community">Read how other shops quote</a>
+      </div>
+    </div>
+
+    <figure class="home-quote">
+      <div class="home-quote-sheet">
+        <div class="home-quote-title">
+          <div>
+            <p class="home-quote-part">Mounting bracket</p>
+            <p class="home-quote-meta">6061-T6, drawing 4410-A, Rev B</p>
+          </div>
+          <div class="home-quote-number">
+            <p class="home-quote-part">Q-2417</p>
+            <p class="home-quote-meta">Valid 30 days</p>
+          </div>
+        </div>
+
+        <div class="home-quote-quantity">
+          <span>Quantity</span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            value={state.quantity}
+            label="Quantity"
+            onValueChange={keepOne}
+          >
+            <ToggleGroupItem e:for={quantity of QUANTITIES} value={String(quantity)}>{quantity}</ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+
+        <dl class="home-quote-lines">
+          <div class="home-quote-line">
+            <dt>Material</dt>
+            <dd class="home-quote-amount">{money(priced(state).materialCents)}</dd>
+            <dd class="home-quote-how">6061 bar, 0.42 kg a part</dd>
+          </div>
+          <div class="home-quote-line">
+            <dt>Machining</dt>
+            <dd class="home-quote-amount">{money(priced(state).machiningCents)}</dd>
+            <dd class="home-quote-how">3-axis mill, 6.5 minutes at $95 an hour</dd>
+          </div>
+          <div class="home-quote-line">
+            <dt>Setup</dt>
+            <dd class="home-quote-amount">{money(priced(state).setupCents)}</dd>
+            <dd class="home-quote-how">$180 over {priced(state).quantity} parts</dd>
+          </div>
+          <div class="home-quote-line">
+            <dt>Finish</dt>
+            <dd class="home-quote-amount">{money(priced(state).finishCents)}</dd>
+            <dd class="home-quote-how">Clear anodize, $85 lot minimum</dd>
+          </div>
+        </dl>
+
+        <dl class="home-quote-total">
+          <div>
+            <dt>Unit price, 22% margin</dt>
+            <dd>{money(priced(state).unitCents)}</dd>
+          </div>
+          <div>
+            <dt>Total for {priced(state).quantity}</dt>
+            <dd>{money(priced(state).totalCents)}</dd>
+          </div>
+        </dl>
+      </div>
+      <figcaption>An example quote. Change the quantity and the unit price is worked out again.</figcaption>
+    </figure>
+  </section>
+</HomeHero>

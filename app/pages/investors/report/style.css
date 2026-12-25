@@ -1,0 +1,29 @@
+@import "#app/shared/styles/page.css";
+
+@layer templates {
+  /* The investor pages keep the business pages' type sizes inside the
+     customer site's frame, because their content is numbers and tables. */
+  .investors-page {
+    --text-h1: 2rem;
+    --text-h2: 1.375rem;
+    padding-block: clamp(var(--space-8), 5vw, var(--space-12));
+  }
+}
+
+/* On paper only the report is printed: the site's header and footer are
+   left out, and the report takes the width of the sheet. */
+@media print {
+  .page-investors-report .pub-header,
+  .page-investors-report .pub-footer {
+    display: none;
+  }
+
+  .page-investors-report .pub {
+    min-height: 0;
+  }
+
+  .page-investors-report .investors-page {
+    max-width: none;
+    padding: 0;
+  }
+}

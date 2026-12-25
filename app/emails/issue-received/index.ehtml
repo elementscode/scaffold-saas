@@ -1,0 +1,26 @@
+import "./style.css";
+import type { LayoutData } from "@elements/email/models";
+import { Layout } from "@elements/email/emails/layout/template";
+import type { IssueReceivedData } from "@elements/community-issues/models";
+import { IssueReceivedBody } from "@elements/community-issues/emails/issue-received/template";
+
+/**
+ * The email a person gets when the support tracker has received their issue. The words are the package's
+ * body template, and the frame around them is the layout every email of
+ * the app has.
+ *
+ * @email
+ */
+<html lang="en" (
+  layout: LayoutData,
+  data: IssueReceivedData,
+)>
+  <head>
+    <title>{data.subject}</title>
+  </head>
+  <body class="email issue-received">
+    <Layout data={layout}>
+      <IssueReceivedBody {data} />
+    </Layout>
+  </body>
+</html>

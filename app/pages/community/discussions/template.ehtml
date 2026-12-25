@@ -1,0 +1,35 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { DiscussionsData } from "@elements/community-discuss/pages/discussions";
+import { Discussions } from "@elements/community-discuss/pages/discussions/template";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+<html lang="en" class="page-community-discussions" (
+  viewer: Viewer = NOBODY,
+  data: DiscussionsData,
+)>
+  <head>
+    <title>{`${data.title} | SaaS`}</title>
+    <meta name="description" content="Questions and answers from the people who quote with SaaS.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="community" {viewer}>
+      <div class="page-shell community-page">
+        <Discussions
+          {data}
+          links={{
+            discussions: "/community",
+            category: (slug: string) => `/community/c/${slug}`,
+            thread: (id: string) => `/community/threads/${id}`,
+            search: "/community/search",
+            newThread: "/community/new",
+            categories: "/b/support/categories",
+            signIn: "/signin",
+          }}
+        />
+      </div>
+    </PublicLayout>
+  </body>
+</html>

@@ -1,0 +1,345 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import { MovementsChart } from "@elements/metrics-saas/templates/movements-chart";
+import { MrrChart } from "@elements/metrics-saas/templates/mrr-chart";
+import type { Stat } from "@elements/metrics-saas/models";
+import { EquationBand } from "@elements/accounting-ledger/templates/equation-band";
+import { redirect } from "@elements/app";
+import { Card, CardContent } from "@elements/ui/card";
+import type { ChartConfig } from "@elements/ui/chart";
+import { AreaChart } from "@elements/ui/chart-area";
+import { BarChart } from "@elements/ui/chart-bar";
+import { Icon } from "@elements/ui/icon";
+import { StatCard } from "@elements/ui/stat-card";
+import { Shell } from "#app/shared/site";
+import { SiteLayout } from "#app/shared/templates/site-layout";
+import { RunwayState } from "@elements/metrics-cash/models";
+import type { MonthFigures, TodayData } from "./today";
+
+const whole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+const compact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact" });
+
+const CASH: ChartConfig = {
+  cash: { label: "Cash", color: "var(--chart-2)" },
+};
+
+const PROFIT: ChartConfig = {
+  profit: { label: "Profit", color: "var(--chart-1)" },
+};
+
+function money(cents: number | null): string {
+  return cents === null ? "" : whole.format(cents / 100);
+}
+
+/* "Dec" for "2026-12". */
+function monthName(month: string): string {
+  const [year, number] = month.split("-").map(Number);
+
+  return new Date(Date.UTC(year, number - 1, 1)).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+}
+
+/* How a figure changed from last month, as the line under a stat card. */
+function changeNote(now: number, before: number): string {
+  const change = now - before;
+
+  if (change === 0) {
+    return "The same as last month";
+  }
+
+  return `${change > 0 ? "Up" : "Down"} ${whole.format(Math.abs(change) / 100)} from last month`;
+}
+
+function tone(now: number | null, before: number | null): "good" | "bad" | "neutral" {
+  if (now === null || before === null || now === before) {
+    return "neutral";
+  }
+
+  return now > before ? "good" : "bad";
+}
+
+function statNote(stat: Stat, unit: string): string {
+  if (stat.value === null || stat.previous === null) {
+    return "";
+  }
+
+  const change = stat.value - stat.previous;
+
+  if (change === 0) {
+    return "The same as last month";
+  }
+
+  return `${change > 0 ? "Up" : "Down"} ${Math.abs(change)} ${unit} from last month`;
+}
+
+/* "November" for "2026-11". */
+function monthWord(month: string): string {
+  const [year, number] = month.split("-").map(Number);
+
+  return new Date(Date.UTC(year, number - 1, 1)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+}
+
+const dayFormat: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeZone: "UTC" };
+
+/* "Feb 12, 2028" for "2028-02-12". */
+function dayName(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", dayFormat);
+}
+
+/* The line under cash: how it changed since the last complete month ended. */
+function cashNote(data: TodayData): string {
+  const last = data.cash.lastMonth;
+
+  if (!last) {
+    return "";
+  }
+
+  const change = data.cash.cashCents - last.endingCents;
+
+  if (change === 0) {
+    return `The same as at the end of ${monthWord(last.month)}`;
+  }
+
+  return `${change > 0 ? "Up" : "Down"} ${money(Math.abs(change))} since the end of ${monthWord(last.month)}`;
+}
+
+/* The net burn of the last complete month. Cash that grew is a burn below zero. */
+function burnLabel(data: TodayData): string {
+  const last = data.cash.lastMonth;
+
+  return last ? `Net burn in ${monthWord(last.month)}` : "Net burn";
+}
+
+function burnValue(data: TodayData): string {
+  const last = data.cash.lastMonth;
+
+  return last ? money(last.netBurnCents) : "No month yet";
+}
+
+function burnNote(data: TodayData): string {
+  const last = data.cash.lastMonth;
+
+  if (!last) {
+    return "";
+  }
+
+  if (last.netBurnCents < 0) {
+    return `Cash grew by ${money(-last.netBurnCents)}`;
+  }
+
+  if (last.netBurnCents === 0) {
+    return "Cash in equals cash out";
+  }
+
+  return `Cash fell by ${money(last.netBurnCents)}`;
+}
+
+function burnTone(data: TodayData): "good" | "bad" | "neutral" {
+  const last = data.cash.lastMonth;
+
+  if (!last || last.netBurnCents === 0) {
+    return "neutral";
+  }
+
+  return last.netBurnCents < 0 ? "good" : "bad";
+}
+
+/* The runway: months of cash, or that cash is not going down. */
+function runwayValue(data: TodayData): string {
+  const runway = data.cash.runway;
+
+  if (runway === null) {
+    return "No month yet";
+  }
+
+  if (runway.state === RunwayState.NotBurning) {
+    return "Not burning";
+  }
+
+  return runway.months === 1 ? "1 month" : `${runway.months} months`;
+}
+
+function runwayNote(data: TodayData): string {
+  const runway = data.cash.runway;
+
+  if (runway === null) {
+    return "";
+  }
+
+  if (runway.state === RunwayState.NotBurning) {
+    return runway.averageBurnCents === 0
+      ? "Cash is level, so it does not run out"
+      : `Cash grows ${money(-runway.averageBurnCents)} a month, so it does not run out`;
+  }
+
+  return `Cash runs out on ${dayName(runway.runsOutOn)}`;
+}
+
+function runwayTone(data: TodayData): "good" | "bad" | "neutral" {
+  const runway = data.cash.runway;
+
+  if (runway === null) {
+    return "neutral";
+  }
+
+  if (runway.state === RunwayState.NotBurning) {
+    return "good";
+  }
+
+  return runway.months < 6 ? "bad" : "neutral";
+}
+
+function cashPoints(months: MonthFigures[]) {
+  return months.map((each) => ({ month: monthName(each.month), cash: each.cashCents / 100 }));
+}
+
+function profitPoints(months: MonthFigures[]) {
+  return months.map((each) => ({ month: monthName(each.month), profit: each.profitCents / 100 }));
+}
+
+/* A click on a month of a chart opens the page with that month's detail:
+   the metrics for the revenue charts, the statements for cash and profit.
+   From the statements, a row opens its journal entries, and an entry opens
+   its transaction. */
+function openMetrics(month: string): void {
+  redirect(`/b/metrics/months/${month}`);
+}
+
+function openStatements(month: string): void {
+  redirect(`/b/books/statements?span=month&period=${month}`);
+}
+
+function todayLong(): string {
+  return new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+}
+
+<html lang="en" class="page-today" (
+  shell: Shell = { sidebarOpen: true, userName: "", roles: [] },
+  data: TodayData,
+)>
+  <head>
+    <title>Today</title>
+    <meta name="description" content="Recurring revenue, profit, cash, burn, runway and what needs you today.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <SiteLayout {shell} active="overview">
+      <div class="stack is-xl">
+        <header class="stack is-xs">
+          <h1>Today</h1>
+          <p class="lede">{todayLong()}</p>
+        </header>
+
+        <div class="today-stats">
+          <StatCard
+            label="Recurring revenue"
+            value={money(data.overview.mrr.value)}
+            change={changeNote(data.overview.mrr.value ?? 0, data.overview.mrr.previous ?? 0)}
+            tone={tone(data.overview.mrr.value, data.overview.mrr.previous)}
+          />
+          <StatCard
+            label="Paying customers"
+            value={String(data.overview.payingCustomers.value ?? 0)}
+            change={statNote(data.overview.payingCustomers, "customers")}
+            tone={tone(data.overview.payingCustomers.value, data.overview.payingCustomers.previous)}
+          />
+          <StatCard
+            label="Profit this month"
+            value={money(data.profitCents)}
+            change={`${money(data.profitLastMonthCents)} last month`}
+            tone={data.profitCents >= 0 ? "good" : "bad"}
+          />
+          <StatCard
+            label="Cash"
+            value={money(data.cash.cashCents)}
+            change={cashNote(data)}
+            tone={tone(data.cash.cashCents, data.cash.lastMonth?.endingCents ?? null)}
+            href="/b/metrics/runway"
+          />
+          <StatCard
+            label={burnLabel(data)}
+            value={burnValue(data)}
+            change={burnNote(data)}
+            tone={burnTone(data)}
+            href="/b/metrics/runway"
+          />
+          <StatCard
+            label="Runway"
+            value={runwayValue(data)}
+            change={runwayNote(data)}
+            tone={runwayTone(data)}
+            href="/b/metrics/runway"
+          />
+        </div>
+
+        <EquationBand
+          class="card"
+          amounts={data.equation.amounts}
+          day={data.equation.day}
+          journal="/b/books/journal"
+          back={{ href: "/b", text: "Today" }}
+          equation="/b/books/equation"
+        />
+
+        <div class="today-charts">
+          <Card title="Monthly recurring revenue" description="At the end of each month. Click a month to open it.">
+            <CardContent>
+              <MrrChart months={data.mrrMonths} currency={data.overview.currency} onMonth={openMetrics} />
+            </CardContent>
+          </Card>
+
+          <Card title="MRR movement" description="New and upgraded revenue above the line, churned and downgraded below.">
+            <CardContent>
+              <MovementsChart months={data.mrrMonths} currency={data.overview.currency} onMonth={openMetrics} />
+            </CardContent>
+          </Card>
+
+          <Card title="Cash" description="The balance of the cash accounts in the books, at the end of each month.">
+            <CardContent>
+              <AreaChart
+                data={cashPoints(data.months)}
+                config={CASH}
+                x="month"
+                fill="gradient"
+                label="Cash at the end of each month"
+                onItemClick={(index: number) => openStatements(data.months[index].month)}
+                valueAxis={{ tickFormatter: (value: number) => compact.format(value) }}
+                tooltip={{ formatter: (value: unknown) => whole.format(Number(value)) }}
+                style="height: 16rem"
+              />
+            </CardContent>
+          </Card>
+
+          <Card title="Profit" description="Revenue less every cost, by month. Click a month for its income statement.">
+            <CardContent>
+              <BarChart
+                data={profitPoints(data.months)}
+                config={PROFIT}
+                x="month"
+                label="Profit by month"
+                onItemClick={(index: number) => openStatements(data.months[index].month)}
+                valueAxis={{ tickFormatter: (value: number) => compact.format(value) }}
+                tooltip={{ formatter: (value: unknown) => whole.format(Number(value)) }}
+                style="height: 16rem"
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card title="Needs you" description="What is waiting for a person.">
+          <CardContent>
+            <p e:if={data.waiting.length === 0} class="today-clear">Nothing is waiting.</p>
+            <ul e:else class="today-waiting">
+              <li e:for={item of data.waiting}>
+                <a href={item.href}>
+                  <span>{item.text}</span>
+                  <Icon name="arrow-right" />
+                </a>
+              </li>
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+    </SiteLayout>
+  </body>
+</html>

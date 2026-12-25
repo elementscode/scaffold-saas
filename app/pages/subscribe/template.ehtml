@@ -1,0 +1,40 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { SubscribeData } from "@elements/billing/pages/subscribe";
+import { Subscribe } from "@elements/billing/pages/subscribe/template";
+import { signUpPath, subscribePath } from "#app/shared/plans";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+/* The test checkout for a price and a number of seats, the route /checkout/test/:id. */
+function testCheckoutPath(priceId: string, seats: number): string {
+  return `/checkout/test/${priceId}?quantity=${seats}`;
+}
+
+<html lang="en" class="page-subscribe" (
+  viewer: Viewer = NOBODY,
+  data: SubscribeData,
+)>
+  <head>
+    <title>{data.title} | SaaS</title>
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="pricing" {viewer}>
+      <div class="page-shell">
+        <div class="pub-column subscribe">
+          <Subscribe
+            {data}
+            links={{
+              plans: "/pricing",
+              subscribe: subscribePath,
+              signIn: signUpPath,
+              testCheckout: testCheckoutPath,
+              subscription: "/account",
+            }}
+          />
+        </div>
+      </div>
+    </PublicLayout>
+  </body>
+</html>

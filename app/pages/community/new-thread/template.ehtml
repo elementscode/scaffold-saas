@@ -1,0 +1,30 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { NewThreadData } from "@elements/community-discuss/pages/new-thread";
+import { NewThread } from "@elements/community-discuss/pages/new-thread/template";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+<html lang="en" class="page-community-new-thread" (
+  viewer: Viewer = NOBODY,
+  data: NewThreadData,
+)>
+  <head>
+    <title>{`${data.title} | SaaS`}</title>
+    <meta name="description" content="Start a thread in the discussions.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="community" {viewer}>
+      <div class="page-shell community-page">
+        <NewThread
+          {data}
+          links={{
+            discussions: "/community",
+            thread: (id: string) => `/community/threads/${id}`,
+          }}
+        />
+      </div>
+    </PublicLayout>
+  </body>
+</html>

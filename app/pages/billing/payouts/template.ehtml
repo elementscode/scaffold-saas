@@ -1,0 +1,31 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { TransactionEffect } from "@elements/accounting-ledger";
+import type { PayoutsData } from "@elements/billing/pages/payouts";
+import { Payouts } from "@elements/billing/pages/payouts/template";
+import { booksLink } from "#app/shared/books/effects";
+import { Shell } from "#app/shared/site";
+import { BooksPanel } from "#app/shared/templates/books-panel";
+import { SiteLayout } from "#app/shared/templates/site-layout";
+
+<html lang="en" class="page-billing-payouts" (
+  shell: Shell = { sidebarOpen: true, userName: "", roles: [] },
+  data: PayoutsData,
+  books: TransactionEffect[] | null = null,
+  here: string = "",
+  query: string = "",
+)>
+  <head>
+    <title>{data.title}</title>
+    <meta name="description" content="Payouts from Stripe to the bank.">
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <SiteLayout {shell} active="payouts">
+      <div class="stack is-xl">
+        <Payouts {data} links={{ record: (id: string) => booksLink(query, id) }} />
+        <BooksPanel effects={books} back={here === "" ? undefined : { href: here, text: "Payouts" }} />
+      </div>
+    </SiteLayout>
+  </body>
+</html>

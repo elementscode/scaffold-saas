@@ -1,0 +1,65 @@
+import "./style.css";
+import { ButtonLink } from "@elements/ui/button";
+import { signOutFrom } from "#app/shared/sign-out";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+/** The pages of the header. A page names itself so its link is marked. */
+export type PublicPage = "home" | "pricing" | "community" | "support" | "account" | "investors" | "";
+
+/**
+ * The frame of every page of the customer site: the header with the brand,
+ * the links and the way in, the page in the slot, and the footer. A person
+ * who is signed in sees a link to their account in place of sign in, and
+ * staff also see a link to the business application. An investor sees a
+ * link to the investor reports in place of the account.
+ */
+<PublicLayout (
+  active: PublicPage = "",
+  viewer: Viewer = NOBODY,
+)>
+  <div class="pub">
+    <header class="pub-header">
+      <div class="page-shell pub-bar">
+        <a class="pub-brand" href="/" aria-label="SaaS, home">
+          <span class="pub-mark" aria-hidden="true">S</span>
+          <span>SaaS</span>
+        </a>
+
+        <nav class="pub-nav" aria-label="Site">
+          <a class="pub-link" href="/pricing" aria-current={active === "pricing" ? "page" : undefined}>Pricing</a>
+          <a class="pub-link" href="/community" aria-current={active === "community" ? "page" : undefined}>Community</a>
+          <a class="pub-link" href="/support" aria-current={active === "support" ? "page" : undefined}>Support</a>
+        </nav>
+
+        <div class="pub-actions" e:if={viewer.signedIn}>
+          <a class="pub-link" href="/b" e:if={viewer.staff}>Business</a>
+          <a class="pub-link" href="/signin" onclick={(event) => signOutFrom(event)}>Sign out</a>
+          <ButtonLink e:if={viewer.investor} variant="primary" size="sm" href="/investors">Investor Reports</ButtonLink>
+          <ButtonLink e:else variant="primary" size="sm" href="/account">Account</ButtonLink>
+        </div>
+        <div class="pub-actions" e:else>
+          <a class="pub-link" href="/signin">Sign in</a>
+          <ButtonLink variant="primary" size="sm" href="/pricing">Start trial</ButtonLink>
+        </div>
+      </div>
+    </header>
+
+    <main class="pub-main">
+      <slot/>
+    </main>
+
+    <footer class="pub-footer">
+      <div class="page-shell pub-footer-row">
+        <p>SaaS makes quoting software for machine shops.</p>
+        <nav class="pub-footer-links" aria-label="Footer">
+          <a href="/pricing">Pricing</a>
+          <a href="/community">Community</a>
+          <a href="/support">Support</a>
+          <a e:if={viewer.signedIn} href="/signin" onclick={(event) => signOutFrom(event)}>Sign out</a>
+          <a e:else href="/signin">Sign in</a>
+          <a href="/account">Account</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+</PublicLayout>

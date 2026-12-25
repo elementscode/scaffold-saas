@@ -1,0 +1,39 @@
+import "./style.css";
+import type { ThreadSummary } from "@elements/community-discuss/models";
+
+/* "3 replies", "1 reply". */
+function replies(count: number): string {
+  return `${count} ${count === 1 ? "reply" : "replies"}`;
+}
+
+/**
+ * The block of the home page that lists the latest threads of the
+ * discussions, each a link to its thread, with links to every discussion
+ * and to the support tracker. threads is what listThreads returns. With no
+ * thread the block is left out.
+ */
+<HomeCommunity (threads: ThreadSummary[] = [])>
+  <section class="home-block" e:if={threads.length > 0} aria-labelledby="home-community-title">
+    <div class="home-block-head">
+      <h2 id="home-community-title">Community</h2>
+      <p>
+        Estimators ask each other how they quote in the discussions. Every support issue and its answer
+        is public in the support tracker.
+      </p>
+    </div>
+
+    <div>
+      <ul class="home-rows home-threads">
+        <li e:for={thread of threads}>
+          <a href={`/community/threads/${thread.id}`}>{thread.title}</a>
+          <span class="home-thread-about">{thread.categoryName}, {replies(thread.replyCount)}</span>
+        </li>
+      </ul>
+
+      <p class="home-community-links">
+        <a href="/community">All discussions</a>
+        <a href="/support">Support issues</a>
+      </p>
+    </div>
+  </section>
+</HomeCommunity>

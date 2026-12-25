@@ -1,0 +1,249 @@
+import "./style.css";
+import { Icon, IconName } from "@elements/ui/icon";
+import { AppShell } from "@elements/ui/app-shell";
+import { CommandMenu, CommandMenuItem } from "@elements/ui/command-menu";
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButtonLink,
+  SidebarMenuItem,
+} from "@elements/ui/sidebar";
+import { ADMIN, EMPLOYEE, FINANCE } from "#app/shared/access";
+import { signOutFrom } from "#app/shared/sign-out";
+import { Shell } from "#app/shared/site";
+
+/** The pages of the sidebar. A page names itself so its link is marked. */
+export type SitePage =
+  | "overview"
+  | "statements"
+  | "compare"
+  | "journal"
+  | "equation"
+  | "accounts"
+  | "review"
+  | "rules"
+  | "books-check"
+  | "support-issues"
+  | "support-labels"
+  | "support-categories"
+  | "bank"
+  | "link"
+  | "reconcile"
+  | "metrics"
+  | "movement"
+  | "runway"
+  | "investor-reports"
+  | "cap-table"
+  | "billing"
+  | "payments"
+  | "subscriptions"
+  | "customers"
+  | "products"
+  | "payouts"
+  | "payroll"
+  | "setup"
+  | "users"
+  | "email-log"
+  | "suppressions"
+  | "security"
+  | "";
+
+interface PageLink {
+  page: SitePage;
+  label: string;
+  href: string;
+  icon: IconName;
+
+  /** The roles the page needs. A person who lacks one is not shown the link, because the page would refuse them. */
+  needs: string[];
+}
+
+/** One area of the business, and the pages in it. */
+interface Area {
+  label: string;
+  pages: PageLink[];
+}
+
+/* The order is the order of the day: what happened today, then the metrics
+   of the business, then the three places money moves (customers paying, the
+   bank, payroll), then the books they all post to, then the investor
+   reports, which are written each quarter from the metrics and the books,
+   then the customers' issues and discussions, then the record of the email
+   the app sent, then settings. */
+const AREAS: Area[] = [
+  {
+    label: "Today",
+    pages: [
+      { page: "overview", label: "Today", href: "/b", icon: "layout-dashboard", needs: FINANCE },
+      { page: "review", label: "Pending Transactions", href: "/b/books/review", icon: "inbox", needs: FINANCE },
+    ],
+  },
+  {
+    label: "Metrics",
+    pages: [
+      { page: "metrics", label: "Metrics", href: "/b/metrics", icon: "trending-up", needs: FINANCE },
+      { page: "movement", label: "MRR Movement", href: "/b/metrics/movement", icon: "list-ordered", needs: FINANCE },
+      { page: "runway", label: "Runway", href: "/b/metrics/runway", icon: "clock", needs: FINANCE },
+    ],
+  },
+  {
+    label: "Revenue",
+    pages: [
+      { page: "billing", label: "Billing", href: "/b/billing", icon: "sparkles", needs: FINANCE },
+      { page: "payments", label: "Payments", href: "/b/billing/payments", icon: "file-text", needs: FINANCE },
+      { page: "subscriptions", label: "Subscriptions", href: "/b/billing/subscriptions", icon: "refresh-cw", needs: FINANCE },
+      { page: "customers", label: "Customers", href: "/b/billing/customers", icon: "user", needs: FINANCE },
+      { page: "products", label: "Products", href: "/b/billing/products", icon: "square", needs: FINANCE },
+      { page: "payouts", label: "Payouts", href: "/b/billing/payouts", icon: "arrow-right", needs: FINANCE },
+    ],
+  },
+  {
+    label: "Banking",
+    pages: [
+      { page: "bank", label: "Bank Accounts", href: "/b/bank", icon: "folder", needs: FINANCE },
+      { page: "link", label: "Link a Bank", href: "/b/bank/plaid", icon: "link", needs: FINANCE },
+      { page: "reconcile", label: "Reconcile", href: "/b/bank/reconcile", icon: "check-circle", needs: FINANCE },
+    ],
+  },
+  {
+    label: "Payroll",
+    pages: [
+      { page: "payroll", label: "Pay Runs", href: "/b/payroll", icon: "calendar", needs: FINANCE },
+    ],
+  },
+  {
+    label: "Books",
+    pages: [
+      { page: "statements", label: "Statements", href: "/b/books/statements", icon: "trending-up", needs: FINANCE },
+      { page: "compare", label: "Compare", href: "/b/books/statements/compare", icon: "move-horizontal", needs: FINANCE },
+      { page: "journal", label: "Journal", href: "/b/books/journal", icon: "list-ordered", needs: FINANCE },
+      { page: "equation", label: "Equation", href: "/b/books/equation", icon: "variable", needs: FINANCE },
+      { page: "accounts", label: "Accounts", href: "/b/books/accounts", icon: "list", needs: FINANCE },
+      { page: "rules", label: "Rules", href: "/b/books/rules", icon: "list-checks", needs: FINANCE },
+      { page: "books-check", label: "Books Check", href: "/b/books/check", icon: "check-circle", needs: FINANCE },
+    ],
+  },
+  {
+    label: "Investors",
+    pages: [
+      { page: "investor-reports", label: "Reports", href: "/b/investors/reports", icon: "share", needs: FINANCE },
+      { page: "cap-table", label: "Cap Table", href: "/b/investors/captable", icon: "list", needs: FINANCE },
+    ],
+  },
+  {
+    label: "Support",
+    pages: [
+      { page: "support-issues", label: "Issues", href: "/b/support", icon: "inbox", needs: EMPLOYEE },
+      { page: "support-labels", label: "Labels", href: "/b/support/labels", icon: "list", needs: EMPLOYEE },
+      { page: "support-categories", label: "Discussion Categories", href: "/b/support/categories", icon: "folder", needs: EMPLOYEE },
+    ],
+  },
+  {
+    label: "Email",
+    pages: [
+      { page: "email-log", label: "Sent Email", href: "/b/email/messages", icon: "mail", needs: ADMIN },
+      { page: "suppressions", label: "Suppressed Addresses", href: "/b/email/suppressions", icon: "slash", needs: ADMIN },
+    ],
+  },
+  {
+    label: "Settings",
+    pages: [
+      { page: "setup", label: "Setup", href: "/b/setup", icon: "settings", needs: FINANCE },
+      { page: "users", label: "Users", href: "/b/users", icon: "user-plus", needs: ADMIN },
+      { page: "security", label: "Two-Factor", href: "/account/twofactor", icon: "shield", needs: [] },
+    ],
+  },
+];
+
+/* The areas with the pages a person's roles open. An area with none is left out. */
+function areasFor(roles: string[]): Area[] {
+  const open = AREAS.map((area) => {
+    return {
+      label: area.label,
+      pages: area.pages.filter((link) => link.needs.every((role) => roles.includes(role))),
+    };
+  });
+
+  return open.filter((area) => area.pages.length > 0);
+}
+
+/* Where the brand leads: the first page the person's roles open. */
+function homeFor(roles: string[]): string {
+  return areasFor(roles)[0]?.pages[0].href ?? "/b";
+}
+
+/* The area a page is in, for the bar over the page. */
+function areaOf(active: SitePage): string {
+  const found = AREAS.find((area) => area.pages.some((link) => link.page === active));
+
+  return found?.label ?? "Today";
+}
+
+/* The pages of some areas for the search menu in the bar over the page:
+   each page's name, its link, its icon, and its area as the heading. */
+function menuItems(areas: Area[]): CommandMenuItem[] {
+  return areas.flatMap((area) => {
+    return area.pages.map((link) => {
+      return {
+        label: link.label,
+        href: link.href,
+        group: area.label,
+        icon: link.icon,
+      };
+    });
+  });
+}
+
+/**
+ * The frame every signed-in page shares: the sidebar with the areas of the
+ * business the person's roles open, the signed-in person, and the page in
+ * the slot.
+ */
+<SiteLayout (
+  active: SitePage = "",
+  shell: Shell = { sidebarOpen: true, userName: "", roles: [] },
+  fill: boolean = false,
+)>
+  <AppShell open={shell.sidebarOpen} label="Main" fill={fill}>
+    <a slot="brand" class="site-brand" href={homeFor(shell.roles)} aria-label="SaaS Business">
+      <span class="site-brand-mark" aria-hidden="true">S</span>
+      <span class="site-brand-words app-shell-when-open">
+        <span class="site-brand-name">SaaS</span>
+        <span class="site-brand-kind">Business</span>
+      </span>
+    </a>
+
+    <SidebarGroup slot="nav" e:for={area of areasFor(shell.roles)}>
+      <SidebarGroupLabel>{area.label}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          <SidebarMenuItem e:for={link of area.pages}>
+            <SidebarMenuButtonLink
+              href={link.href}
+              isActive={link.page === active}
+              tooltip={link.label}
+            >
+              <Icon name={link.icon} />
+              <span>{link.label}</span>
+            </SidebarMenuButtonLink>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+
+    <div slot="user" class="site-user app-shell-when-open" e:if={shell.userName !== ""}>
+      <span class="site-user-name">{shell.userName}</span>
+      <span class="site-user-links">
+        <a class="link-action" href="/">Site</a>
+        <a class="link-action" href="/signin" onclick={(event) => signOutFrom(event)}>Sign out</a>
+      </span>
+    </div>
+
+    <p slot="header" class="site-bar-area">{areaOf(active)}</p>
+    <CommandMenu slot="header" items={menuItems(areasFor(shell.roles))} />
+
+    <slot/>
+  </AppShell>
+</SiteLayout>

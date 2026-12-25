@@ -1,0 +1,37 @@
+/* The app's color. --brand is the one token the business theme reads: the
+   accent, its hover, its tints, links and focus follow it in light and in
+   dark. The ramp is for the app's own marks (the brand mark, the public
+   pages). */
+@layer tokens {
+  :root {
+    --brand-50: #eef3ff;
+    --brand-100: #dfe8ff;
+    --brand-200: #c7d5fb;
+    --brand-300: #9db6f7;
+    --brand-400: #6f9bff;
+    --brand-500: #3d6ae0;
+    --brand-600: #2f5bd8;
+    --brand-700: #2449b8;
+    --brand-800: #1c3789;
+    --brand-900: #15264f;
+    --brand-950: #0d1730;
+    --brand: var(--brand-600);
+  }
+}
+
+/* The sidebar is a dark panel beside the page: near-black blue, quiet
+   labels, and the open page lifted on a lighter row. The app's own layout
+   reads the --panel tokens. */
+@layer tokens {
+  :root {
+    --panel: oklch(0.17 0.028 255);
+    --panel-raised: oklch(0.26 0.04 255);
+    --panel-ink: oklch(0.88 0.012 255);
+    --panel-ink-soft: oklch(0.62 0.02 255);
+    --sidebar-bg: var(--panel);
+    --sidebar-ink: var(--panel-ink);
+    --sidebar-accent: var(--panel-raised);
+    --sidebar-accent-ink: #ffffff;
+    --sidebar-border: transparent;
+  }
+}

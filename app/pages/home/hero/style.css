@@ -1,0 +1,164 @@
+@layer templates {
+  /* The claim on the left, a working quote on the right. */
+  .home-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    align-items: center;
+    gap: var(--space-12);
+    padding-block: clamp(var(--space-8), 7vw, var(--space-20)) clamp(var(--space-12), 8vw, var(--space-24));
+  }
+
+  .home-hero h1 {
+    max-width: 13em;
+    margin: 0;
+    font-size: var(--text-display);
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+
+  .home-hero .lede {
+    max-width: 32em;
+    margin-top: var(--space-6);
+  }
+
+  .home-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-8);
+  }
+
+  .home-hero-link {
+    font-weight: var(--weight-medium);
+  }
+
+  /*
+   * The quote is drawn as the document a customer receives: a white sheet
+   * with hairlines, a title row, the cost lines and the price. Every figure
+   * is set in tabular numerals so a new price keeps its column.
+   */
+  .home-quote {
+    margin: 0;
+  }
+
+  .home-quote-sheet {
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .home-quote figcaption {
+    margin-top: var(--space-3);
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+  }
+
+  .home-quote-title {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .home-quote-number {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .home-quote-part {
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .home-quote-meta {
+    color: var(--ink-soft);
+    font-size: var(--text-xs);
+  }
+
+  .home-quote-quantity {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .home-quote-lines {
+    margin: 0;
+    padding: var(--space-1) var(--space-4);
+  }
+
+  .home-quote-line {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 var(--space-4);
+    padding-block: var(--space-3);
+  }
+
+  .home-quote-line + .home-quote-line {
+    border-top: 1px solid var(--rule-soft);
+  }
+
+  .home-quote-line dt {
+    font-weight: var(--weight-medium);
+  }
+
+  .home-quote-line dd {
+    margin: 0;
+  }
+
+  .home-quote-how {
+    grid-column: 1;
+    color: var(--ink-soft);
+    font-size: var(--text-xs);
+  }
+
+  .home-quote-amount {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: end;
+  }
+
+  .home-quote-total {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0;
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .home-quote-total > div {
+    padding: var(--space-4);
+  }
+
+  .home-quote-total > div + div {
+    border-inline-start: 1px solid var(--rule);
+  }
+
+  .home-quote-total dt {
+    color: var(--ink-soft);
+    font-size: var(--text-xs);
+  }
+
+  .home-quote-total dd {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+  }
+
+  @media (max-width: 56rem) {
+    .home-hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-10);
+    }
+
+    .home-quote {
+      max-width: 28rem;
+    }
+  }
+}

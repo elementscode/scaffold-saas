@@ -1,0 +1,27 @@
+import "./style.css";
+import favicon from "#app/shared/assets/favicons/favicon.svg";
+import type { PlansData } from "@elements/billing/pages/plans";
+import { Plans } from "@elements/billing/pages/plans/template";
+import { subscribePath } from "#app/shared/plans";
+import { PublicLayout } from "#app/shared/templates/public-layout";
+import { NOBODY, Viewer } from "#app/shared/viewer";
+
+<html lang="en" class="page-pricing" (
+  viewer: Viewer = NOBODY,
+  data: PlansData,
+)>
+  <head>
+    <title>{data.title} | SaaS</title>
+    <meta name="description" content={data.intro ?? ""}>
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+  </head>
+  <body>
+    <PublicLayout active="pricing" {viewer}>
+      <div class="page-shell">
+        <div class="pricing">
+          <Plans {data} links={{ subscribe: (priceId: string) => subscribePath(priceId), subscription: "/account" }} />
+        </div>
+      </div>
+    </PublicLayout>
+  </body>
+</html>
