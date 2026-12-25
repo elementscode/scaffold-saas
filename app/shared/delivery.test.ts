@@ -25,7 +25,7 @@ function planOf(productName: string, quantity: number): Plan {
 }
 
 test("delivering a plan", () => {
-  const user = auth.createUser({ email: "buyer@example.com", name: "Buyer", roles: [] });
+  const user = auth.createUser({ email: "buyer@delivery.example.com", name: "Buyer", roles: [] });
 
   test("a customer with no plan has no workspace", () => {
     equal(workspaceOf(user.id), undefined);

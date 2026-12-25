@@ -8,6 +8,9 @@ and investor reports.
 Install Elements and run this scaffold from its page:
 https://elements.dev/scaffolds/saas
 
+With Elements installed, `elements create <name> -from=elementscode/scaffold-saas`
+creates a project from this scaffold.
+
 ## Sign-Ins
 
 The app runs at `http://localhost:4000` with no keys, and its database starts
@@ -29,6 +32,10 @@ five on a card. Every demo user's password is `demo-password`.
   who has a running plan.
 - Camille Navarro, Investor. Role `investor`: the investor reports at
   `/investors`.
+
+The role names `admin`, `employee`, `finance` and `investor` are declared in
+`app/migrations/20261224204500-role-names.migration.sql`, which every
+environment applies.
 
 ## Tour
 
@@ -172,7 +179,7 @@ call, and the hook calls another package.
 The scaffold runs with no keys, and `config.jsoc` reads each key by name.
 `config/env/development.env` is tracked by git and holds the development
 values of the three signing secrets, `EMAIL_SIGNING_SECRET`,
-`OWNER_SETUP_SECRET` and `ISSUES_SECRET`, so a clone starts as it is. A key of a real
+`OWNER_SETUP_SECRET` and `ISSUES_SECRET`. A key of a real
 service, such as `STRIPE_SECRET_KEY`, goes in `config/env/development.env` for
 development and in `config/env/production.env`, a file git ignores, for a
 deploy. The setup page at `/b/setup` says which key each
@@ -253,17 +260,47 @@ elements deploy
 tests, applies the migrations and serves the app. For the first machine,
 follow `elements man deploy/aws`. `elements man deploy` has the rest.
 
+Run `elements deploy domain` in the project, after the machine exists and
+before the first deploy. The command gives the app a generated name under
+elements.online, so the app is served over HTTPS from its first deploy. For a
+domain of your own, see `elements man deploy/domain`.
+
+A deploy reads `config/env/production.env`, a file git ignores. Before the
+first deploy, run these three lines from the project folder. Each writes one
+signing secret, a long random value, to that file:
+
+```bash Terminal
+printf '\nEMAIL_SIGNING_SECRET=%s\n' "$(openssl rand -hex 32)" >> config/env/production.env
+printf '\nOWNER_SETUP_SECRET=%s\n' "$(openssl rand -hex 32)" >> config/env/production.env
+printf '\nISSUES_SECRET=%s\n' "$(openssl rand -hex 32)" >> config/env/production.env
+```
+
+On Windows, in PowerShell:
+
+```bash Terminal
+$b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); Add-Content config/env/production.env ("`nEMAIL_SIGNING_SECRET=" + (($b | ForEach-Object { $_.ToString("x2") }) -join ""))
+$b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); Add-Content config/env/production.env ("`nOWNER_SETUP_SECRET=" + (($b | ForEach-Object { $_.ToString("x2") }) -join ""))
+$b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); Add-Content config/env/production.env ("`nISSUES_SECRET=" + (($b | ForEach-Object { $_.ToString("x2") }) -join ""))
+```
+
+The keys of the services the company uses are optional and go in the same
+file, one `NAME=value` on each line:
+
+- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`: Stripe Checkout takes the
+  payment when a customer buys a plan, and the customer manages the plan in
+  Stripe's billing portal.
+- `PLAID_CLIENT_ID` and `PLAID_SECRET`: Link a Bank at `/b/bank/plaid`.
+- `ANTHROPIC_API_KEY`: Claude suggests a ledger account for each imported
+  bank transaction.
+- `EMAIL_LIVE=true` with `SMTP_HOST`, `SMTP_USER` and `SMTP_PASSWORD` sends
+  the emails, and `elements man deploy/email` writes those lines for Amazon
+  SES. `SES_CONFIGURATION_SET` and `SES_SNS_TOPIC_ARN` record each delivery,
+  bounce and complaint.
+
 The demo migration applies in development only, so a deploy starts with the
-chart of accounts. Put these in `config/env/production.env` before the
-first deploy:
-
-- `DEMO=false`.
-- `EMAIL_SIGNING_SECRET`, `OWNER_SETUP_SECRET` and `ISSUES_SECRET`, each a
-  long random value.
-- The Stripe, Plaid, email and Claude keys the company uses.
-
-After the deploy, open `/signup#setup=<your OWNER_SETUP_SECRET>` and create
-your account. That account is the owner.
+chart of accounts and the role names. After the deploy, open
+`/signup#setup=<the value of OWNER_SETUP_SECRET>` once and create your
+account. That account is the owner.
 
 ## Changes
 

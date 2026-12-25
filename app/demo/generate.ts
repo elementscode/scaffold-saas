@@ -69,12 +69,17 @@
  * database. Every row added to the development database by hand is lost,
  * and everyone is signed out.
  *
- * Migrations from the app and from every installed package apply in one
- * order, by the time at the start of the file name. The demo migration
- * inserts into the packages' tables, so it must sort after every package
- * migration. Its file is named with the time this program runs, or with a
- * time just after the newest package migration when that one is later.
- * After a package adds a migration, regenerate the demo migration.
+ * The migrations of installed packages run first and the app's own run
+ * last, so the demo migration can insert into every table a package
+ * creates. Within the app, migrations run in filename order. The demo's
+ * file is named with the time this program runs, or with a time just after
+ * the newest package migration when that one is later.
+ *
+ * Another app migration, app/migrations/*-role-names.migration.sql, inserts
+ * the app's role names in every environment, and the demo's users hold
+ * those roles. The demo migration is right whether it runs before or after
+ * that one: it inserts a role only when no role has its name, and it gives
+ * a user a role by the role's name, never by an id written in this file.
  *
  * A reference migration is written only when the database has none of its
  * rows, which is when its file is deleted: the books' when there is no
@@ -153,6 +158,15 @@ const JOURNAL = ["accounting_ledger.transactions", "accounting_ledger.entries"];
 const COPY_ORDER: Record<string, string> = {
   "community_discuss.replies": "parent_reply_id is not null",
 };
+
+/*
+ * The roles and the roles each user holds. Another app migration inserts
+ * the role names too, so a role is copied only when no role has its name,
+ * and a user's role is found by its name.
+ */
+const ROLES_TABLE = "auth.roles";
+const USER_ROLES_TABLE = "auth.user_roles";
+const ROLE_ID_COLUMN = "role_id";
 
 /* The sequence the journal's references come from. FINISH sets it from the entries that were kept. */
 const JOURNAL_SEQUENCE = "accounting_ledger.transaction_numbers";
@@ -401,9 +415,32 @@ function holdRows(table: DumpTable): string[] {
   ];
 }
 
+/*
+ * Copies the roles a user holds. The id of a role in this file is not the
+ * id the role has when another migration inserted its name first, so each
+ * row takes the id of the role in auth.roles that has the same name.
+ */
+function copyUserRoles(table: DumpTable, roles: DumpTable): string {
+  const values = table.columns.map((column) => {
+    return plainName(column) === ROLE_ID_COLUMN ? "  stored.id" : `  held.${column}`;
+  });
+
+  return [
+    `insert into ${table.name} (`,
+    columnList(table, "  "),
+    ")",
+    "select",
+    values.join(",\n"),
+    `from ${heldIn(table)} held`,
+    `join ${heldIn(roles)} named on named.id = held.${ROLE_ID_COLUMN}`,
+    `join ${roles.name} stored on stored.name = named.name;`,
+  ].join("\n");
+}
+
 /* Copies the rows that are left of a table into the real table. */
 function copyRows(table: DumpTable): string {
   const order = COPY_ORDER[table.name];
+  const unlessNamed = table.name === ROLES_TABLE ? "\non conflict (name) do nothing" : "";
 
   return [
     `insert into ${table.name} (`,
@@ -412,8 +449,23 @@ function copyRows(table: DumpTable): string {
     ...(table.overriding ? ["overriding system value"] : []),
     "select",
     columnList(table, "  "),
-    `from ${heldIn(table)}${order ? `\norder by ${order}` : ""};`,
+    `from ${heldIn(table)}${order ? `\norder by ${order}` : ""}${unlessNamed};`,
   ].join("\n");
+}
+
+/* Copies a table that is not of the journal. */
+function copyOther(table: DumpTable, tables: DumpTable[]): string {
+  if (table.name !== USER_ROLES_TABLE) {
+    return copyRows(table);
+  }
+
+  const roles = tables.find((each) => each.name === ROLES_TABLE);
+
+  if (!roles) {
+    throw new Error(`The dump has no rows of ${ROLES_TABLE}.`);
+  }
+
+  return copyUserRoles(table, roles);
 }
 
 /*
@@ -441,7 +493,7 @@ function copyTables(tables: DumpTable[]): string[] {
 
   const others = tables.filter((table) => !JOURNAL.includes(table.name));
 
-  return [...journal.map(copyRows), post, ...others.map(copyRows)];
+  return [...journal.map(copyRows), post, ...others.map((table) => copyOther(table, tables))];
 }
 
 /* Each bank account's opening balance, on the plan's first day, as an update of the row the reference migration inserted. */
