@@ -1,23 +1,15 @@
 import "./style.css";
-import type { PlanChoice } from "@elements/billing/models";
 import { ButtonLink } from "@elements/ui/button";
-import { money, offerFor } from "#app/shared/plans";
-
-/* A plan's monthly price as "$299", or its yearly one when it has no monthly price. */
-function planPrice(choice: PlanChoice): string {
-  const offer = offerFor(choice, false);
-
-  return offer ? money(offer.amountCents, offer.currency) : "";
-}
+import type { HomePlan } from "#app/pages/home/blocks";
 
 /**
  * The block of the home page that lists the plans billing sells: each
- * plan's name, who it is for and its price. choices is what billing's
- * planChoices returns for its plans. With no plan for sale the block is
+ * plan's name, who it is for and its price. choices is what homePlans
+ * returns for billing's plans. With no plan for sale the block is
  * left out. trialDays is the trial every plan starts with, or null.
  */
 <HomePlans (
-  choices: PlanChoice[] = [],
+  choices: HomePlan[] = [],
   trialDays: number | null = null,
 )>
   <section class="home-block" e:if={choices.length > 0} aria-labelledby="home-plans-title">
@@ -34,8 +26,8 @@ function planPrice(choice: PlanChoice): string {
           <p class="home-plan-about">{choice.description ?? ""}</p>
         </div>
         <p class="home-plan-price">
-          <span class="home-plan-amount">{planPrice(choice)}</span>
-          <span class="home-plan-unit">a seat, each {choice.monthly ? "month" : "year"}</span>
+          <span class="home-plan-amount">{choice.price}</span>
+          <span class="home-plan-unit">a seat, each {choice.each}</span>
         </p>
       </li>
     </ul>

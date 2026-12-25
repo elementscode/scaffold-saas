@@ -5,6 +5,7 @@ import * as billingStripe from "@elements/billing-stripe";
 import * as discuss from "@elements/community-discuss";
 import { sharedTrialDays } from "#app/shared/plans";
 import { currentViewer } from "#app/shared/viewer";
+import { homePlans, homeThreads } from "./blocks";
 import html from "./template";
 
 /** How many threads the home page lists. */
@@ -20,9 +21,9 @@ export default function route(req: Request, res: Response) {
 
   return new html({
     viewer: currentViewer(),
-    choices: planChoices(plans),
+    choices: homePlans(planChoices(plans)),
     trialDays: sharedTrialDays(plans),
     card: billingStripe.isConfigured(),
-    threads: discuss.listThreads({ pageSize: THREADS }),
+    threads: homeThreads(discuss.listThreads({ pageSize: THREADS })),
   });
 }

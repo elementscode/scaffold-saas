@@ -1,5 +1,5 @@
 import "./style.css";
-import type { ThreadSummary } from "@elements/community-discuss/models";
+import type { HomeThread } from "#app/pages/home/blocks";
 
 /* "3 replies", "1 reply". */
 function replies(count: number): string {
@@ -9,10 +9,10 @@ function replies(count: number): string {
 /**
  * The block of the home page that lists the latest threads of the
  * discussions, each a link to its thread, with links to every discussion
- * and to the support tracker. threads is what listThreads returns. With no
+ * and to the support tracker. threads is what homeThreads returns. With no
  * thread the block is left out.
  */
-<HomeCommunity (threads: ThreadSummary[] = [])>
+<HomeCommunity (threads: HomeThread[] = [])>
   <section class="home-block" e:if={threads.length > 0} aria-labelledby="home-community-title">
     <div class="home-block-head">
       <h2 id="home-community-title">Community</h2>

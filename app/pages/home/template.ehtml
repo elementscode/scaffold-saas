@@ -1,9 +1,8 @@
 import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
-import type { ThreadSummary } from "@elements/community-discuss/models";
-import type { PlanChoice } from "@elements/billing/models";
 import { PublicLayout } from "#app/shared/templates/public-layout";
 import { NOBODY, Viewer } from "#app/shared/viewer";
+import type { HomePlan, HomeThread } from "./blocks";
 import { HomeCommunity } from "./community";
 import { HomeHero } from "./hero";
 import { HomeMethod } from "./method";
@@ -17,10 +16,10 @@ import { HomeTrial } from "./trial";
  */
 <html lang="en" class="page-home" (
   viewer: Viewer = NOBODY,
-  choices: PlanChoice[] = [],
+  choices: HomePlan[] = [],
   trialDays: number | null = null,
   card: boolean = false,
-  threads: ThreadSummary[] = [],
+  threads: HomeThread[] = [],
 )>
   <head>
     <title>SaaS: quotes for machine shops, priced from your own rates</title>
