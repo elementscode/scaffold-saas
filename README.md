@@ -1,3 +1,5 @@
+![The SaaS scaffold's home page, for software that prices machined parts: the headline, a Start a 14 day trial button and an example quote with its unit price.](.github/saas.png)
+
 # SaaS
 
 SaaS is a scaffold for a company that sells software by subscription: a
